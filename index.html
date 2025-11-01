@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini ایده به کد و مدل</title>
+    
+    <!-- 1. Import Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 2. Import Ace Editor (Core & Dependencies) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.33.0/ace.js" xintegrity="sha512-N/1KNBpQeEw9bMRN/Y2M/s3fKVQcZz6dY0eHiqHl/eZ9KwnNQvun8sN8Tmm33tqgY2A1gOqjF12a52JnU4eWlw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.33.0/theme-monokai.js" xintegrity="sha512-S6bQ/mQfQ/it2Ra/SmCCKhjcbI/3yFTjSMNlG/xW2c3S7e+j6fM6K6Ml/f8eL/pQk/P/L9/Oa+vT1iQnO/QIw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.33.0/mode-python.js" xintegrity="sha512-6WzC+eD5hGfljIJ/VvE+AgG5RcJXy8c+b0M/Dpq+T3w9vJ/l/rcJ9LwgXQ3e313B/RkLUp4nWe+sP/3N6m0sZw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.33.0/mode-text.js" xintegrity="sha512-c/NnF+SHclpYfyzacVvC1UaVq1Fm0wzL+9s1zCYPdrZ2B5OP8z/mGKVb9bKqY/H+gA8tUmNfV/QpT7jwkY8kow==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+    <style>
+        /* Define a specific height for the editors */
+        .ace-editor-container {
+            height: 250px; /* Height for code input */
+            width: 100%;
+            border-radius: 0.5rem;
+            border: 1px solid #4B5563; /* gray-600 */
+        }
+        .ace-output-container {
+            height: 400px; /* Taller height for output */
+            width: 100%;
+            border-radius: 0.5rem;
+            border: 1px solid #4B5563;
+        }
+        
+        /* Monokai style for <pre> blocks (for Visual Model) */
+        .monokai-pre {
+            background-color: #272822;
+            color: #F8F8F2;
+            padding: 1em;
+            border-radius: 0.5rem; /* 8px */
+            font-family: "Consolas", "Courier New", monospace;
+            line-height: 1.5;
+            overflow-x: auto;
+            white-space: pre-wrap; /* Wrap long lines */
+            min-height: 400px;
+            direction: ltr; /* Visual model is LTR */
+            text-align: left;
+        }
+
+        /* Tailwind typography for Persian */
+        @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap');
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+        }
+
+        /* Tab button styles */
+        .tab-btn {
+            @apply px-6 py-3 font-bold text-gray-400 rounded-t-lg transition-colors;
+        }
+        .tab-btn.active {
+            @apply text-blue-400 bg-gray-800 border-b-2 border-blue-400;
+        }
+        .tab-btn:not(.active):hover {
+            @apply text-gray-200;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-200">
+
+    <div class="container mx-auto p-6">
+
+        <h1 class="text-3xl font-bold text-center text-white mb-6">
+            💡 ایده به کد و مدل بصری با Gemini
+        </h1>
+
+        <!-- API Key Input -->
+        <div class="max-w-md mx-auto mb-8 p-6 bg-gray-800 rounded-lg shadow-lg">
+            <label for="api-key" class="block text-sm font-bold text-gray-300 mb-2">
+                🔑 کلید API گوگل (Gemini)
+            </label>
+            <input type="password" id="api-key"
+                   class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                   placeholder="کلید API خود را وارد کنید...">
+            <button id="save-key-btn" class="w-full mt-4 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition">
+                ذخیره کلید
+            </button>
+            <p id="api-status" class="text-xs text-green-500 mt-2 text-center hidden">
+                ✅ کلید API ذخیره شد.
+            </p>
+        </div>
+
+        <!-- Tabs -->
+        <div class="border-b border-gray-700 mb-6">
+            <nav class="flex -mb-px justify-center">
+                <button id="tab1-btn" class="tab-btn active">ایده به کد (Text-to-Code)</button>
+                <button id="tab2-btn" class="tab-btn">کد به مدل بصری (Code-to-Visual)</button>
+            </nav>
+        </div>
+
+        <!-- Tab 1 Content: Idea to Code -->
+        <div id="tab1-content">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Input Column -->
+                <div>
+                    <h2 class="text-xl font-bold mb-3">ایده خود را به کد پایتون تبدیل کنید</h2>
+                    <label for="prompt-code-input" class="block text-sm font-medium text-gray-400 mb-2">
+                        ایده یا دستور خود را به فارسی یا انگلیسی بنویسید:
+                    </label>
+                    <textarea id="prompt-code-input" rows="5"
+                              class="w-full p-3 bg-gray-800 border border-gray-700 rounded-lg text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              placeholder="مثال: ردیف شماره سه از DataFrame x را نمایش بده"></textarea>
+                    <button id="generate-code-btn"
+                            class="mt-4 w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition disabled:opacity-50">
+                        🚀 تبدیل به کد
+                    </button>
+                </div>
+                <!-- Output Column -->
+                <div>
+                    <h2 class="text-xl font-bold mb-3">کد تولید شده:</h2>
+                    <!-- Read-only Ace Editor for code output -->
+                    <div id="code-output-editor" class="ace-output-container"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 2 Content: Code to Visual Model -->
+        <div id="tab2-content" class="hidden">
+            
+            <!-- Context Expander (FIXED HTML) -->
+            <div class="bg-gray-800 rounded-lg p-4 mb-6">
+                <details>
+                    <summary class="text-lg font-bold cursor-pointer text-yellow-400">
+                        📚 آموزش مدل با URL (اختیاری)
+                    </summary>
+                    <div class="mt-4">
+                        <p class="text-sm text-gray-400 mb-2">
+                            آدرس URL مقالات یا مستنداتی که می‌خواهید مدل از آن‌ها یاد بگیرد را وارد کنید (هر کدام در یک خط).
+                            <br>
+                            (این کار از طریق یک پراکسی CORS انجام می‌شود و ممکن است برای برخی سایت‌ها کار نکند.)
+                        </p>
+                        <!-- ID changed to "urls-input" to match JS -->
+                        <textarea id="urls-input" rows="5"
+                                  class="w-full p-3 bg-gray-900 border border-gray-700 rounded-lg text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                  placeholder="https://fa.wikipedia.org/wiki/Pandas_(software)
+https://pandas.pydata.org/docs/user_guide/indexing.html"></textarea>
+                    </div>
+                </details>
+            </div>
+            <!-- (END OF FIXED HTML) -->
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Input Column -->
+                <div>
+                    <h2 class="text-xl font-bold mb-3">کد خود را به مدل بصری تبدیل کنید</h2>
+                    <label for="visual-code-input-editor" class="block text-sm font-medium text-gray-400 mb-2">
+                        یک خط کد پایتون/Pandas را وارد کنید:
+                    </label>
+                    <!-- Writable Ace Editor for code input -->
+                    <div id="visual-code-input-editor" class="ace-editor-container"></div>
+                    <button id="generate-visual-btn"
+                            class="mt-4 w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition disabled:opacity-50">
+                        🚀 ترسیم مدل بصری
+                    </button>
+                </div>
+                <!-- Output Column -->
+                <div>
+                    <h2 class="text-xl font-bold mb-3">مدل بصری انتزاعی:</h2>
+                    <!-- Monokai-styled <pre> block for text-based diagram -->
+                    <pre id="visual-output" class="monokai-pre">
+(مدل بصری در اینجا نمایش داده خواهد شد)
+                    </pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- System Prompts (Unchanged) ---
+        
+        const SYSTEM_PROMPT_CODER = `
+You are an expert Python and Pandas code generation assistant.
+The user will provide a natural language prompt (in Persian or English).
+You must return *only* the raw Python code that best achieves their goal.
+
+RULES:
+1.  **DO NOT** add any explanations, greetings, apologies, or conversational text.
+2.  **DO NOT** use markdown formatting like \`\`\`python ... \`\`\`.
+3.  Return *only* the raw code block.
+4.  If the user asks for "row number 3" (ردیف شماره سه) of dataframe \`x\`, assume they mean the third row by *position* (0-based indexing), so you should return \`x.iloc[2]\`.
+5.  If the user asks for "the row with index label 3" (ردیف با برچسب ۳), return \`x.loc[3]\`.
+`;
+
+        const SYSTEM_PROMPT_VISUALIZER = `
+You are an expert abstract model visualizer for Python and Pandas code.
+The user will provide a line of Python code.
+You MUST respond with *only* two text-based "Abstract Visual Models" in the exact format shown below, using markdown for headings.
+DO NOT add any other greetings, explanations, or conversational text.
+
+EXAMPLE 1:
+User: frame2["debt"] = np.arange(6.)
+
+Assistant:
+### ۱. بازیگران (وضعیت قبل)
+
+[Array: np.arange(6.)]                 [DataFrame: frame2]
+(چیزی که می‌خواهیم تخصیص دهیم)              (جایی که می‌خواهیم تخصیص دهیم)
+              │                                      │
+              ├── 0.0                              ├── [Column: 'year']
+              ├── 1.0                              ├── [Column: 'state']
+              ├── 2.0                              └── [Column: 'debt']
+              ├── 3.0                                  ├── سطر 0: NaN
+              ├── 4.0                                  ├── سطر 1: NaN
+              └── 5.0                                  ├── سطر 2: NaN
+                                                       ├── سطر 3: NaN
+                                                       ├── سطر 4: NaN
+                                                       └── سطر 5: NaN
+
+### ۲. نتیجه نهایی (وضعیت بعد)
+
+[DataFrame: frame2] (نتیجه نهایی)
+     │
+     ├── [Column: 'year'] (بدون تغییر)
+     │
+     ├── [Column: 'state'] (بدون تغییر)
+     │
+     └── [Column: 'debt'] (تغییر یافته)
+         │
+         ├── سطر 0: 0.0  <═══════  [از 0.0 در آرایه منبع]
+         ├── سطر 1: 1.0  <═══════  [از 1.0 در آرایه منبع]
+         ├── سطر 2: 2.0  <═══════  [از 2.0 در آرایه منبع]
+         ├── سطر 3: 3.0  <═══════  [از 3.0 در آرایه منبع]
+         ├── سطر 4: 4.0  <═══════  [از 4.0 در آرایه منبع]
+         └── 5.0  <═══════  [از 5.0 در آرایه منبع]
+
+EXAMPLE 2:
+User: frame2.loc[1]
+
+Assistant:
+### ۱. بازیگران (وضعیت قبل)
+
+[DataFrame: frame2]
+[ایندکس]
+      year   state  pop debt
+   0  2000    Ohio  1.5  ...
+   1  2001    Ohio  1.7  ...  <---  .loc[1] این سطر را هدف قرار می‌دهد
+   2  2002    Ohio  3.6  ...
+   3  2001  Nevada  2.4  ...
+   ...
+
+### ۲. نتیجه نهایی (وضعیت بعد)
+
+[Series: خروجی]
+(یک سطر به یک سری تبدیل می‌شود)
+[ایندکس جدید] [مقادیر]
+year        2001
+state       Ohio
+pop          1.7
+debt         ...
+Name: 1, dtype: object
+`;
+
+        // --- Global State ---
+        let apiKey = null;
+
+        // --- Ace Editor Instances ---
+        let codeOutputEditor;
+        let visualCodeInputEditor;
+
+        // --- DOM Elements ---
+        const tab1Btn = document.getElementById('tab1-btn');
+        const tab2Btn = document.getElementById('tab2-btn');
+        const tab1Content = document.getElementById('tab1-content');
+        const tab2Content = document.getElementById('tab2-content');
+        
+        const apiKeyInput = document.getElementById('api-key');
+        const saveKeyBtn = document.getElementById('save-key-btn');
+        const apiStatus = document.getElementById('api-status');
+
+        const promptCodeInput = document.getElementById('prompt-code-input');
+        const generateCodeBtn = document.getElementById('generate-code-btn');
+        
+        // Correctly referencing the <textarea> with id "urls-input"
+        const urlsInput = document.getElementById('urls-input'); 
+        const generateVisualBtn = document.getElementById('generate-visual-btn');
+        const visualOutput = document.getElementById('visual-output');
+
+
+        // --- Main App Logic ---
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // 1. Initialize Ace Editors
+            
+            // Output editor (Tab 1) - Read-only
+            codeOutputEditor = ace.edit("code-output-editor");
+            codeOutputEditor.setTheme("ace/theme/monokai");
+            codeOutputEditor.session.setMode("ace/mode/python");
+            codeOutputEditor.setReadOnly(true);
+            codeOutputEditor.setValue("# کد تولید شده در اینجا نمایش داده خواهد شد", -1);
+
+            // Input editor (Tab 2) - Writable
+            visualCodeInputEditor = ace.edit("visual-code-input-editor");
+            visualCodeInputEditor.setTheme("ace/theme/monokai");
+            visualCodeInputEditor.session.setMode("ace/mode/python");
+            visualCodeInputEditor.setValue("frame2['debt'] = np.arange(6.)", -1);
+            
+            // 2. Setup Event Listeners
+
+            // API Key Save
+            saveKeyBtn.addEventListener('click', () => {
+                if (apiKeyInput.value) {
+                    apiKey = apiKeyInput.value;
+                    apiStatus.classList.remove('hidden');
+                }
+            });
+
+            // Tab Switching
+            tab1Btn.addEventListener('click', () => {
+                tab1Content.classList.remove('hidden');
+                tab2Content.classList.add('hidden');
+                tab1Btn.classList.add('active');
+                tab2Btn.classList.remove('active');
+            });
+
+            tab2Btn.addEventListener('click', () => {
+                tab1Content.classList.add('hidden');
+                tab2Content.classList.remove('hidden');
+                tab1Btn.classList.remove('active');
+                tab2Btn.classList.add('active');
+            });
+
+            // "Generate Code" Button (Tab 1)
+            generateCodeBtn.addEventListener('click', handleGenerateCode);
+
+            // "Generate Visual" Button (Tab 2)
+            generateVisualBtn.addEventListener('click', handleGenerateVisual);
+        });
+
+        // --- API Call Functions ---
+
+        async function handleGenerateCode() {
+            if (!validateApiKey()) return;
+            
+            const prompt = promptCodeInput.value;
+            if (!prompt.trim()) {
+                alert("لطفا ابتدا ایده خود را بنویسید.");
+                return;
+            }
+
+            setLoading(generateCodeBtn, '... در حال پردازش');
+            // Set loading state for Ace editor
+            codeOutputEditor.setValue("... 🧠 در حال پردازش با Gemini", -1);
+            codeOutputEditor.session.setMode("ace/mode/text"); // Switch to text for loading message
+
+            try {
+                const generatedCode = await callGemini(prompt, SYSTEM_PROMPT_CODER);
+                codeOutputEditor.setValue(generatedCode, -1);
+                codeOutputEditor.session.setMode("ace/mode/python"); // Switch back to Python
+            } catch (error) {
+                codeOutputEditor.setValue(`خطا: ${error.message}`, -1);
+            } finally {
+                setLoading(generateCodeBtn, '🚀 تبدیل به کد', false);
+            }
+        }
+
+        /**
+         * Fetches content from a URL via a CORS proxy and extracts text.
+         */
+        async function fetchUrlContent(url) {
+            // Use a free CORS proxy (allorigins.win)
+            const encodedUrl = encodeURIComponent(url);
+            // Using `https://api.allorigins.win/raw?url=` which returns raw content
+            const proxyUrl = `https://api.allorigins.win/raw?url=${encodedUrl}`;
+            
+            try {
+                const response = await fetch(proxyUrl, { method: 'GET', redirect: 'follow' });
+                if (!response.ok) {
+                    throw new Error(`Failed to fetch ${url} with status ${response.status}`);
+                }
+                const htmlText = await response.text();
+                
+                // Use DOMParser to strip HTML tags (JS equivalent of BeautifulSoup.get_text())
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(htmlText, 'text/html');
+                
+                // Remove script and style tags for cleaner context
+                doc.querySelectorAll('script, style, nav, footer, header').forEach(el => el.remove());
+                
+                const text = doc.body.textContent || "";
+                
+                // Clean up whitespace
+                const lines = text.split('\n').map(line => line.trim()).filter(line => line.length > 0);
+                return lines.join('\n');
+
+            } catch (error) {
+                console.error(`Error fetching ${url}:`, error);
+                return `خطا در خواندن URL ${url}: ${error.message}`;
+            }
+        }
+
+        async function handleGenerateVisual() {
+            if (!validateApiKey()) return;
+            
+            const codeLine = visualCodeInputEditor.getValue();
+            if (!codeLine.trim()) {
+                alert("لطفا ابتدا یک خط کد وارد کنید.");
+                return;
+            }
+            
+            setLoading(generateVisualBtn, '... در حال ترسیم');
+            visualOutput.textContent = "... 🧠";
+            
+            let learnedContext = "";
+            // Read from the correct "urls-input" textarea
+            const urls = urlsInput.value.split('\n').map(url => url.trim()).filter(url => url.length > 0 && (url.startsWith('http://') || url.startsWith('https://')));
+
+            // --- Fetch URL content if URLs are provided ---
+            if (urls.length > 0) {
+                visualOutput.textContent = `در حال خواندن ${urls.length} آدرس URL... (این ممکن است چند ثانیه طول بکشد)`;
+                try {
+                    // Fetch all URLs in parallel
+                    const contentPromises = urls.map(url => fetchUrlContent(url));
+                    const allContents = await Promise.all(contentPromises);
+                    learnedContext = allContents.join('\n\n');
+                    visualOutput.textContent = "✅ یادگیری از URL ها کامل شد. در حال تحلیل کد...";
+                } catch (error) {
+                    visualOutput.textContent = `خطا در خواندن URL ها: ${error.message}\n\n...ادامه با دانش پایه...`;
+                    console.error("Error fetching URLs:", error);
+                }
+            }
+            // --- END ---
+
+            // Logic to include context (from askme2.py)
+            let fullSystemPrompt = SYSTEM_PROMPT_VISUALIZER;
+
+            if (learnedContext.trim()) {
+                console.log("Using learned context...");
+                fullSystemPrompt = (
+                    "CONTEXT FROM PROVIDED URLS:\n" +
+                    `${learnedContext}\n\n` +
+                    "-------------------\n" +
+                    "ORIGINAL TASK:\n" +
+                    `${SYSTEM_PROMPT_VISUALIZER}`
+                );
+            }
+
+            try {
+                const generatedModel = await callGemini(codeLine, fullSystemPrompt);
+                visualOutput.textContent = generatedModel; // Display raw text in <pre>
+            } catch (error) {
+                visualOutput.textContent = `خطا: ${error.message}`;
+            } finally {
+                setLoading(generateVisualBtn, '🚀 ترسیم مدل بصری', false);
+            }
+        }
+
+        // --- Reusable Gemini API Call Function ---
+        async function callGemini(prompt, systemInstruction) {
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            
+            const payload = {
+                contents: [{
+                    parts: [{ text: prompt }]
+                }],
+                systemInstruction: {
+                    parts: [{ text: systemInstruction }]
+                },
+                generationConfig: {
+                    "temperature": 0.0,
+                    "maxOutputTokens": 2048
+                },
+                safetySettings: [
+                    { "category": "HARM_CATEGORY_HATE_SPEECH", "threshold": "BLOCK_NONE" },
+                    { "category": "HARM_CATEGORY_HARASSMENT", "threshold": "BLOCK_NONE" },
+                    { "category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "BLOCK_NONE" },
+                    { "category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "BLOCK_NONE" }
+                ]
+            };
+
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error.message || `HTTP error! status: ${response.status}`);
+            }
+
+            const result = await response.json();
+
+            if (result.candidates && result.candidates.length > 0) {
+                // Check for finish reason
+                const finishReason = result.candidates[0].finishReason;
+                if (finishReason !== "STOP" && finishReason !== "MAX_TOKENS") {
+                    throw new Error(`پاسخ توسط Gemini بلاک شد. دلیل: ${finishReason}`);
+                }
+                return result.candidates[0].content.parts[0].text;
+            } else {
+                // Handle cases where response is blocked
+                if (result.promptFeedback && result.promptFeedback.blockReason) {
+                    throw new Error(`پرامپت بلاک شد. دلیل: ${result.promptFeedback.blockReason}`);
+                }
+                throw new Error("Invalid response structure from Gemini API.");
+            }
+        }
+
+        // --- Helper Functions ---
+        function validateApiKey() {
+            if (!apiKey) {
+                alert("لطفا ابتدا کلید API خود را وارد و ذخیره کنید.");
+                return false;
+            }
+            return true;
+        }
+
+        function setLoading(button, text, disabled = true) {
+            button.disabled = disabled;
+            button.innerHTML = text;
+        }
+
+    </script>
+</body>
+</html>
+
